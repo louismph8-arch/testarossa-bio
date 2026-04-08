@@ -372,17 +372,19 @@
 
   // ── WEB AUDIO API ──
   let actx, analyser, dataArr, useReal = false;
-  function setupAudio() {
+  async function setupAudio() {
     if (actx) return;
     try {
-      actx = new (window.AudioContext || window.webkitAudioContext)();
-      if (actx.state === 'suspended') actx.resume();
-      analyser = actx.createAnalyser();
-      analyser.fftSize = 64;
-      analyser.smoothingTimeConstant = 0.8;
-      const src = actx.createMediaElementSource(audio);
-      src.connect(analyser);
-      analyser.connect(actx.destination);
+      const ctx = new (window.AudioContext || window.webkitAudioContext)();
+      await ctx.resume();
+      const ana = ctx.createAnalyser();
+      ana.fftSize = 64;
+      ana.smoothingTimeConstant = 0.8;
+      const src = ctx.createMediaElementSource(audio);
+      src.connect(ana);
+      ana.connect(ctx.destination);
+      // Assign only after full chain is set up
+      actx = ctx; analyser = ana;
       dataArr = new Uint8Array(analyser.frequencyBinCount);
       useReal = true;
     } catch(e) { useReal = false; }
@@ -395,7 +397,7 @@
       document.querySelector('.pre-text').textContent = '[ CLIQUE POUR ENTRER ]';
       document.querySelector('.pre-text').style.animation = 'glitch 1s infinite';
       preloader.addEventListener('click', async () => {
-        setupAudio();
+        await setupAudio();
         preloader.style.opacity = '0';
         setTimeout(() => preloader.style.visibility = 'hidden', 900);
         try { await audio.play(); } catch(e) {}
